@@ -1,0 +1,123 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Settings · SplitSmart</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=DM+Sans:ital,opsz,wght@0,9..40,400;0,9..40,600;0,9..40,700&family=Outfit:wght@500;600;700&display=swap"
+      rel="stylesheet"
+    />
+    <link rel="stylesheet" href="styles.css" />
+  </head>
+  <body>
+    <header class="site-header">
+      <div class="wrap header-inner">
+        <a href="index.html" class="logo">
+          <span class="logo-mark" aria-hidden="true">◈</span>
+          SplitSmart
+        </a>
+        <nav class="nav-links" aria-label="Main">
+          <a href="index.html">Home</a>
+          <a href="group.html">Groups</a>
+          <a href="dashboard.html">Dashboard</a>
+          <a href="history.html">History</a>
+          <a href="balance.html">Balances</a>
+          <a href="settings.html" class="active">Settings</a>
+        </nav>
+      </div>
+    </header>
+
+    <main class="page wrap">
+      <div class="page-title">
+        <h1>Settings</h1>
+        <p class="mb-0">Manage data stored in this browser only.</p>
+      </div>
+
+      <section class="card mb-2">
+        <h2 class="mt-0">Active group</h2>
+        <p id="active-label">—</p>
+        <a href="group.html" class="btn btn-ghost btn-sm">Switch group</a>
+      </section>
+
+      <section class="card mb-2">
+        <h2 class="mt-0">Danger zone</h2>
+        <p>Remove only the current group (members and expenses) from local storage.</p>
+        <button type="button" class="btn btn-danger btn-sm" id="delete-group">Delete current group</button>
+      </section>
+
+      <section class="card mb-2">
+        <h2 class="mt-0">Reset settlement flags</h2>
+        <p>Clears “mark settled” states on the balance page without deleting expenses.</p>
+        <button type="button" class="btn btn-ghost btn-sm" id="reset-flags">Reset settled flags</button>
+      </section>
+
+      <section class="card">
+        <h2 class="mt-0">Clear all data</h2>
+        <p>Removes every group, expense, and setting from local storage for SplitSmart.</p>
+        <button type="button" class="btn btn-danger" id="clear-all">Clear local storage</button>
+      </section>
+    </main>
+
+    <footer class="site-footer">
+      <div class="wrap">
+        <p class="mb-0"><a href="dashboard.html">← Dashboard</a></p>
+      </div>
+    </footer>
+
+    <script src="splitsmart.js"></script>
+    <script>
+      (function () {
+        const S = window.SplitSmart;
+        const activeLabel = document.getElementById('active-label');
+        const deleteGroupBtn = document.getElementById('delete-group');
+        const resetFlagsBtn = document.getElementById('reset-flags');
+        const clearAllBtn = document.getElementById('clear-all');
+
+        function refresh() {
+          const g = S.getCurrentGroup();
+          activeLabel.textContent = g ? g.name + ' (' + g.members.length + ' members)' : 'None selected';
+        }
+
+        deleteGroupBtn.addEventListener('click', function () {
+          const g = S.getCurrentGroup();
+          if (!g) {
+            alert('No active group.');
+            return;
+          }
+          if (
+            !confirm(
+              'Delete group "' + g.name + '" and all its expenses? This cannot be undone.'
+            )
+          )
+            return;
+          S.deleteGroup(g.id);
+          refresh();
+          alert('Group deleted.');
+          window.location.href = 'group.html';
+        });
+
+        resetFlagsBtn.addEventListener('click', function () {
+          S.resetSettledFlags();
+          alert('Settlement flags cleared.');
+        });
+
+        clearAllBtn.addEventListener('click', function () {
+          if (
+            !confirm(
+              'Clear ALL SplitSmart data in this browser? This cannot be undone.'
+            )
+          )
+            return;
+          S.clearAllData();
+          alert('Local storage cleared.');
+          window.location.href = 'index.html';
+        });
+
+        refresh();
+      })();
+    </script>
+  </body>
+</html>

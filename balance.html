@@ -1,0 +1,147 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Balances &amp; settlement · SplitSmart</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=DM+Sans:ital,opsz,wght@0,9..40,400;0,9..40,600;0,9..40,700&family=Outfit:wght@500;600;700&display=swap"
+      rel="stylesheet"
+    />
+    <link rel="stylesheet" href="styles.css" />
+  </head>
+  <body>
+    <header class="site-header">
+      <div class="wrap header-inner">
+        <a href="index.html" class="logo">
+          <span class="logo-mark" aria-hidden="true">◈</span>
+          SplitSmart
+        </a>
+        <nav class="nav-links" aria-label="Main">
+          <a href="index.html">Home</a>
+          <a href="group.html">Groups</a>
+          <a href="dashboard.html">Dashboard</a>
+          <a href="history.html">History</a>
+          <a href="balance.html" class="active">Balances</a>
+          <a href="settings.html">Settings</a>
+        </nav>
+      </div>
+    </header>
+
+    <main class="page wrap">
+      <div id="no-group" class="card hidden">
+        <h1>No active group</h1>
+        <p>Open a group to see balances.</p>
+        <a class="btn btn-primary" href="group.html">Go to groups</a>
+      </div>
+
+      <div id="content" class="hidden">
+        <div class="page-title">
+          <h1>Who pays whom</h1>
+          <p id="sub" class="mb-0">—</p>
+        </div>
+
+        <p class="mb-2">
+          These payments settle everyone up with the fewest transfers. Mark a row when it is settled in real life.
+        </p>
+
+        <div id="transfers"></div>
+        <div id="empty" class="empty hidden">
+          <div class="empty-icon" aria-hidden="true">✓</div>
+          <p>Everyone is square—no payments needed.</p>
+        </div>
+
+        <section class="card mt-2" aria-labelledby="net-heading">
+          <h2 id="net-heading" class="mb-1">Net balance per person</h2>
+          <p class="mt-0">Positive means they should receive money; negative means they owe.</p>
+          <ul class="tx-list" id="net-list"></ul>
+        </section>
+      </div>
+    </main>
+
+    <footer class="site-footer">
+      <div class="wrap">
+        <p class="mb-0"><a href="dashboard.html">← Dashboard</a></p>
+      </div>
+    </footer>
+
+    <script src="splitsmart.js"></script>
+    <script>
+      (function () {
+        const S = window.SplitSmart;
+        const noGroup = document.getElementById('no-group');
+        const content = document.getElementById('content');
+        const sub = document.getElementById('sub');
+        const transfersEl = document.getElementById('transfers');
+        const empty = document.getElementById('empty');
+        const netList = document.getElementById('net-list');
+
+        function render() {
+          const g = S.getCurrentGroup();
+          if (!g) {
+            noGroup.classList.remove('hidden');
+            content.classList.add('hidden');
+            return;
+          }
+          noGroup.classList.add('hidden');
+          content.classList.remove('hidden');
+          sub.textContent = g.name;
+
+          const balances = S.netBalances(g);
+          const transfers = S.simplifyTransfers(balances, g.members);
+
+          transfersEl.innerHTML = '';
+          let shown = 0;
+          transfers.forEach(function (t) {
+            const settled = S.isTransferSettled(t.from, t.to, t.amount);
+            const row = document.createElement('div');
+            row.className = 'transfer-item' + (settled ? ' settled' : '');
+            row.innerHTML =
+              '<div class="arrow-flow">' +
+              t.fromName +
+              ' → Pay <span>' +
+              S.formatINR(t.amount) +
+              '</span> to ' +
+              t.toName +
+              '</div>' +
+              '<button type="button" class="btn btn-ghost btn-sm settle-btn">Mark settled</button>';
+            row.querySelector('.settle-btn').addEventListener('click', function () {
+              S.markTransferSettled(t.from, t.to, t.amount);
+              render();
+            });
+            if (settled) {
+              row.querySelector('.settle-btn').textContent = 'Settled';
+              row.querySelector('.settle-btn').disabled = true;
+            }
+            transfersEl.appendChild(row);
+            shown++;
+          });
+
+          if (!shown) {
+            empty.classList.remove('hidden');
+          } else {
+            empty.classList.add('hidden');
+          }
+
+          netList.innerHTML = '';
+          g.members.forEach(function (m) {
+            const net = balances[m.id] || 0;
+            const li = document.createElement('li');
+            li.className = 'tx-item';
+            li.innerHTML =
+              '<div class="tx-main"><div class="tx-title"></div><div class="tx-meta">Net balance</div></div><div class="tx-amount"></div>';
+            li.querySelector('.tx-title').textContent = m.name;
+            const amt = li.querySelector('.tx-amount');
+            amt.textContent = (net >= 0 ? '+' : '') + S.formatINR(net);
+            amt.style.color = net > 0.005 ? 'var(--accent)' : net < -0.005 ? 'var(--danger)' : 'var(--muted)';
+            netList.appendChild(li);
+          });
+        }
+
+        render();
+      })();
+    </script>
+  </body>
+</html>

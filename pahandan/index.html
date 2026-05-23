@@ -1,0 +1,61 @@
+<!-- index.html -->
+
+<!DOCTYPE html>
+<html>
+<head>
+  <title>Study Planner</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+<nav>
+  <h2>Stacked</h2>
+
+  <div>
+    <a href="index.html">Home</a>
+    <a href="planner.html">Planner</a>
+    <a href="goals.html">Goals</a>
+    <a href="tips.html">Tips</a>
+    <a href="contact.html">Contact</a>
+  </div>
+</nav>
+
+<section class="hero">
+
+  <div class="left">
+
+    <span class="tag">✨ Smart Study Planner</span>
+
+    <h1>
+      A study plan <br>
+      you'll <span>actually</span> follow.
+    </h1>
+
+    <p>
+      Organize your study goals, tasks and progress
+      in one luxurious workspace.
+    </p>
+
+    <button onclick="welcome()">Get Started</button>
+
+  </div>
+
+  <div class="card">
+
+    <h3>This Week</h3>
+
+    <div class="progress">
+      <div class="circle" id="circle">
+        <span id="percent">0%</span>
+      </div>
+    </div>
+
+    <ul id="tasks"></ul>
+
+  </div>
+
+</section>
+
+<script src="script.js"></script>
+</body>
+</html>

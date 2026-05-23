@@ -1,0 +1,151 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Create or join a group · SplitSmart</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=DM+Sans:ital,opsz,wght@0,9..40,400;0,9..40,600;0,9..40,700&family=Outfit:wght@500;600;700&display=swap"
+      rel="stylesheet"
+    />
+    <link rel="stylesheet" href="styles.css" />
+  </head>
+  <body>
+    <header class="site-header">
+      <div class="wrap header-inner">
+        <a href="index.html" class="logo">
+          <span class="logo-mark" aria-hidden="true">◈</span>
+          SplitSmart
+        </a>
+        <nav class="nav-links" aria-label="Main">
+          <a href="index.html">Home</a>
+          <a href="group.html" class="active">Groups</a>
+          <a href="dashboard.html">Dashboard</a>
+                  <a href="history.html">History</a>
+          <a href="balance.html">Balances</a>
+          <a href="settings.html">Settings</a>
+        </nav>
+      </div>
+    </header>
+
+    <main class="page wrap">
+      <div class="page-title">
+        <h1>Create or join a group</h1>
+        <p>Start a new household or open one you already saved on this device.</p>
+      </div>
+
+      <div class="card-grid cols-2">
+        <section class="card" aria-labelledby="create-heading">
+          <h2 id="create-heading">Create new group</h2>
+          <p>Give your group a name and add members. You can add more expenses from the dashboard.</p>
+          <form id="create-form" class="mt-2">
+            <div class="form-group">
+              <label for="group-name">Group name</label>
+              <input id="group-name" name="groupName" type="text" placeholder="e.g. Flat 402" required />
+            </div>
+            <div class="form-group">
+              <label>Members</label>
+              <div id="member-inputs"></div>
+              <button type="button" class="btn btn-ghost btn-sm mt-1" id="add-member">+ Add member</button>
+            </div>
+            <button type="submit" class="btn btn-primary btn-block">Save group</button>
+            <p id="create-msg" class="mt-2 text-center hidden" role="status"></p>
+          </form>
+        </section>
+
+        <section class="card" aria-labelledby="join-heading">
+          <h2 id="join-heading">Join existing group</h2>
+          <p>Select a group stored in this browser to open it as the active group.</p>
+          <div id="group-list" class="mt-2"></div>
+          <p id="join-empty" class="empty hidden">
+            <span class="empty-icon" aria-hidden="true">📂</span>
+            No saved groups yet. Create one on the left.
+          </p>
+        </section>
+      </div>
+    </main>
+
+    <footer class="site-footer">
+      <div class="wrap">
+        <p class="mb-0"><a href="index.html">← Back to home</a></p>
+      </div>
+    </footer>
+
+    <script src="splitsmart.js"></script>
+    <script>
+      (function () {
+        const S = window.SplitSmart;
+        const memberInputs = document.getElementById('member-inputs');
+        const addMemberBtn = document.getElementById('add-member');
+        const form = document.getElementById('create-form');
+        const msg = document.getElementById('create-msg');
+        const groupList = document.getElementById('group-list');
+        const joinEmpty = document.getElementById('join-empty');
+
+        function addMemberField(value) {
+          const row = document.createElement('div');
+          row.className = 'member-row';
+          row.innerHTML =
+            '<input type="text" name="member" placeholder="Name" value="' +
+            (value || '').replace(/"/g, '&quot;') +
+            '" required />';
+          memberInputs.appendChild(row);
+        }
+
+        addMemberField('');
+        addMemberField('');
+        addMemberBtn.addEventListener('click', function () {
+          addMemberField('');
+        });
+
+        form.addEventListener('submit', function (e) {
+          e.preventDefault();
+          msg.classList.add('hidden');
+          const name = document.getElementById('group-name').value;
+          const members = Array.from(memberInputs.querySelectorAll('input[name="member"]'))
+            .map(function (el) {
+              return el.value;
+            })
+            .filter(Boolean);
+          const g = S.createGroup(name, members);
+          if (!g) {
+            msg.textContent = 'Please enter a group name and at least one member.';
+            msg.classList.remove('hidden');
+            return;
+          }
+          msg.textContent = 'Saved! Redirecting…';
+          msg.classList.remove('hidden');
+          setTimeout(function () {
+            window.location.href = 'dashboard.html';
+          }, 400);
+        });
+
+        function renderGroupList() {
+          const groups = S.listGroups();
+          groupList.innerHTML = '';
+          if (!groups.length) {
+            joinEmpty.classList.remove('hidden');
+            return;
+          }
+          joinEmpty.classList.add('hidden');
+          groups.forEach(function (g) {
+            const btn = document.createElement('button');
+            btn.type = 'button';
+            btn.className = 'btn btn-ghost btn-block mt-1';
+            btn.style.marginBottom = '0.5rem';
+            btn.textContent = g.name + ' · ' + g.members.length + ' members';
+            btn.addEventListener('click', function () {
+              S.setCurrentGroup(g.id);
+              window.location.href = 'dashboard.html';
+            });
+            groupList.appendChild(btn);
+          });
+        }
+
+        renderGroupList();
+      })();
+    </script>
+  </body>
+</html>

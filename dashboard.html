@@ -1,0 +1,224 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Dashboard · SplitSmart</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=DM+Sans:ital,opsz,wght@0,9..40,400;0,9..40,600;0,9..40,700&family=Outfit:wght@500;600;700&display=swap"
+      rel="stylesheet"
+    />
+    <link rel="stylesheet" href="styles.css" />
+  </head>
+  <body>
+    <header class="site-header">
+      <div class="wrap header-inner">
+        <a href="index.html" class="logo">
+          <span class="logo-mark" aria-hidden="true">◈</span>
+          SplitSmart
+        </a>
+        <nav class="nav-links" aria-label="Main">
+          <a href="index.html">Home</a>
+          <a href="group.html">Groups</a>
+          <a href="dashboard.html" class="active">Dashboard</a>
+          <a href="history.html">History</a>
+          <a href="balance.html">Balances</a>
+          <a href="settings.html">Settings</a>
+        </nav>
+      </div>
+    </header>
+
+    <main class="page wrap">
+      <div id="no-group" class="card hidden">
+        <h1>No active group</h1>
+        <p>Create or select a group to use the dashboard.</p>
+        <a class="btn btn-primary" href="group.html">Go to groups</a>
+      </div>
+
+      <div id="dash" class="hidden">
+        <div class="page-title">
+          <h1 id="group-title">—</h1>
+          <p class="mb-0">You are: <strong id="you-label">—</strong></p>
+        </div>
+
+        <div class="form-group" style="max-width: 320px">
+          <label for="me-select">Who are you? (for “you owe / you’re owed”)</label>
+          <select id="me-select"></select>
+        </div>
+
+        <div class="stat-row">
+          <div class="stat">
+            <div class="stat-label">Total expenses</div>
+            <div class="stat-value accent" id="stat-total">₹0.00</div>
+          </div>
+          <div class="stat">
+            <div class="stat-label">You owe</div>
+            <div class="stat-value danger" id="stat-owe">₹0.00</div>
+          </div>
+          <div class="stat">
+            <div class="stat-label">You are owed</div>
+            <div class="stat-value warn" id="stat-owed">₹0.00</div>
+          </div>
+        </div>
+
+        <div class="actions-row">
+          <button type="button" class="btn btn-primary" id="open-expense">+ Add expense</button>
+          <a class="btn btn-ghost" href="history.html">View history</a>
+          <a class="btn btn-ghost" href="balance.html">Settlement</a>
+        </div>
+
+        <section class="card" aria-labelledby="mem-heading">
+          <h2 id="mem-heading" class="mb-0">Members</h2>
+          <p class="mt-1">Everyone listed here shares each expense equally.</p>
+          <div id="members-wrap" class="mt-2" style="display: flex; flex-wrap: wrap; gap: 0.5rem"></div>
+        </section>
+      </div>
+    </main>
+
+    <div class="modal-backdrop" id="expense-modal" role="dialog" aria-modal="true" aria-labelledby="exp-title">
+      <div class="modal">
+        <h2 id="exp-title">Add expense</h2>
+        <form id="expense-form">
+          <div class="form-group">
+            <label for="amt">Amount (₹)</label>
+            <input id="amt" name="amount" type="number" min="0.01" step="0.01" placeholder="0.00" required />
+          </div>
+          <div class="form-group">
+            <label for="desc">Description</label>
+            <input id="desc" name="description" type="text" placeholder="Groceries, rent, etc." required />
+          </div>
+          <div class="form-group">
+            <label for="payer">Paid by</label>
+            <select id="payer" name="paidBy" required></select>
+          </div>
+          <div class="form-group">
+            <label for="split">Split</label>
+            <select id="split" disabled>
+              <option>Equal among all members</option>
+            </select>
+          </div>
+          <div class="modal-actions">
+            <button type="button" class="btn btn-ghost" id="close-modal">Cancel</button>
+            <button type="submit" class="btn btn-primary">Add expense</button>
+          </div>
+        </form>
+      </div>
+    </div>
+
+    <footer class="site-footer">
+      <div class="wrap">
+        <p class="mb-0">SplitSmart · <a href="settings.html">Settings</a></p>
+      </div>
+    </footer>
+
+    <script src="splitsmart.js"></script>
+    <script>
+      (function () {
+        const S = window.SplitSmart;
+        const noGroup = document.getElementById('no-group');
+        const dash = document.getElementById('dash');
+        const groupTitle = document.getElementById('group-title');
+        const youLabel = document.getElementById('you-label');
+        const meSelect = document.getElementById('me-select');
+        const statTotal = document.getElementById('stat-total');
+        const statOwe = document.getElementById('stat-owe');
+        const statOwed = document.getElementById('stat-owed');
+        const membersWrap = document.getElementById('members-wrap');
+        const modal = document.getElementById('expense-modal');
+        const openBtn = document.getElementById('open-expense');
+        const closeBtn = document.getElementById('close-modal');
+        const expenseForm = document.getElementById('expense-form');
+        const payerSelect = document.getElementById('payer');
+
+        let group = S.getCurrentGroup();
+
+        function render() {
+          group = S.getCurrentGroup();
+          if (!group) {
+            noGroup.classList.remove('hidden');
+            dash.classList.add('hidden');
+            return;
+          }
+          noGroup.classList.add('hidden');
+          dash.classList.remove('hidden');
+
+          groupTitle.textContent = group.name;
+          statTotal.textContent = S.formatINR(S.totalExpenses(group));
+
+          meSelect.innerHTML = '';
+          group.members.forEach(function (m) {
+            const opt = document.createElement('option');
+            opt.value = m.id;
+            opt.textContent = m.name;
+            meSelect.appendChild(opt);
+          });
+          const meId = S.getMeMemberId(group);
+          meSelect.value = meId;
+          const me = group.members.find(function (x) {
+            return x.id === meId;
+          });
+          youLabel.textContent = me ? me.name : '—';
+
+          const sum = S.getSummaryForMember(group, meId);
+          statOwe.textContent = S.formatINR(sum.youOwe);
+          statOwed.textContent = S.formatINR(sum.youAreOwed);
+
+          membersWrap.innerHTML = '';
+          group.members.forEach(function (m) {
+            const pill = document.createElement('span');
+            pill.className = 'member-pill';
+            pill.innerHTML = '<span class="dot"></span> ' + m.name.replace(/</g, '&lt;');
+            membersWrap.appendChild(pill);
+          });
+
+          payerSelect.innerHTML = '';
+          group.members.forEach(function (m) {
+            const opt = document.createElement('option');
+            opt.value = m.id;
+            opt.textContent = m.name;
+            payerSelect.appendChild(opt);
+          });
+        }
+
+        meSelect.addEventListener('change', function () {
+          if (!group) return;
+          S.setMeMemberId(group.id, meSelect.value);
+          render();
+        });
+
+        openBtn.addEventListener('click', function () {
+          modal.classList.add('open');
+          document.getElementById('amt').focus();
+        });
+        closeBtn.addEventListener('click', function () {
+          modal.classList.remove('open');
+        });
+        modal.addEventListener('click', function (e) {
+          if (e.target === modal) modal.classList.remove('open');
+        });
+
+        expenseForm.addEventListener('submit', function (e) {
+          e.preventDefault();
+          if (!group) return;
+          const amount = document.getElementById('amt').value;
+          const description = document.getElementById('desc').value;
+          const paidBy = payerSelect.value;
+          const ok = S.addExpense(group.id, amount, description, paidBy);
+          if (ok) {
+            expenseForm.reset();
+            modal.classList.remove('open');
+            render();
+          }
+        });
+
+        document.addEventListener('keydown', function (e) {
+          if (e.key === 'Escape') modal.classList.remove('open');
+        });
+
+        render();
+      })();
+    </script>
+  </body>
+</html>

@@ -1,0 +1,121 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Transaction history · SplitSmart</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=DM+Sans:ital,opsz,wght@0,9..40,400;0,9..40,600;0,9..40,700&family=Outfit:wght@500;600;700&display=swap"
+      rel="stylesheet"
+    />
+    <link rel="stylesheet" href="styles.css" />
+  </head>
+  <body>
+    <header class="site-header">
+      <div class="wrap header-inner">
+        <a href="index.html" class="logo">
+          <span class="logo-mark" aria-hidden="true">◈</span>
+          SplitSmart
+        </a>
+        <nav class="nav-links" aria-label="Main">
+          <a href="index.html">Home</a>
+          <a href="group.html">Groups</a>
+          <a href="dashboard.html">Dashboard</a>
+          <a href="history.html" class="active">History</a>
+          <a href="balance.html">Balances</a>
+          <a href="settings.html">Settings</a>
+        </nav>
+      </div>
+    </header>
+
+    <main class="page wrap">
+      <div id="no-group" class="card hidden">
+        <h1>No active group</h1>
+        <p>Open a group to see transactions.</p>
+        <a class="btn btn-primary" href="group.html">Go to groups</a>
+      </div>
+
+      <div id="content" class="hidden">
+        <div class="page-title">
+          <h1>Transaction history</h1>
+          <p id="sub" class="mb-0">—</p>
+        </div>
+
+        <section class="card">
+          <ul class="tx-list" id="tx-list"></ul>
+          <div id="empty" class="empty hidden">
+            <div class="empty-icon" aria-hidden="true">📋</div>
+            <p>No expenses yet. Add one from the dashboard.</p>
+            <a href="dashboard.html" class="btn btn-primary btn-sm mt-1">Add expense</a>
+          </div>
+        </section>
+      </div>
+    </main>
+
+    <footer class="site-footer">
+      <div class="wrap">
+        <p class="mb-0"><a href="dashboard.html">← Dashboard</a></p>
+      </div>
+    </footer>
+
+    <script src="splitsmart.js"></script>
+    <script>
+      (function () {
+        const S = window.SplitSmart;
+        const noGroup = document.getElementById('no-group');
+        const content = document.getElementById('content');
+        const sub = document.getElementById('sub');
+        const list = document.getElementById('tx-list');
+        const empty = document.getElementById('empty');
+
+        function nameById(g, id) {
+          const m = g.members.find(function (x) {
+            return x.id === id;
+          });
+          return m ? m.name : 'Unknown';
+        }
+
+        function render() {
+          const g = S.getCurrentGroup();
+          if (!g) {
+            noGroup.classList.remove('hidden');
+            content.classList.add('hidden');
+            return;
+          }
+          noGroup.classList.add('hidden');
+          content.classList.remove('hidden');
+          sub.textContent = g.name + ' · ' + g.expenses.length + ' expense(s)';
+
+          list.innerHTML = '';
+          const sorted = g.expenses.slice().sort(function (a, b) {
+            return new Date(b.date) - new Date(a.date);
+          });
+          if (!sorted.length) {
+            empty.classList.remove('hidden');
+            return;
+          }
+          empty.classList.add('hidden');
+          sorted.forEach(function (ex) {
+            const li = document.createElement('li');
+            li.className = 'tx-item';
+            li.innerHTML =
+              '<div class="tx-main">' +
+              '<div class="tx-title"></div>' +
+              '<div class="tx-meta"></div>' +
+              '</div>' +
+              '<div class="tx-amount"></div>';
+            li.querySelector('.tx-title').textContent = ex.description;
+            li.querySelector('.tx-meta').textContent =
+              'Paid by ' + nameById(g, ex.paidById) + ' · ' + S.formatDate(ex.date);
+            li.querySelector('.tx-amount').textContent = S.formatINR(ex.amount);
+            list.appendChild(li);
+          });
+        }
+
+        render();
+      })();
+    </script>
+  </body>
+</html>
